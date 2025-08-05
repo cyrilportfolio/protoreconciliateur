@@ -1,0 +1,97 @@
+
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/reconciliation_bancaire/app/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model CompanyLedger {
+  id          String   @id @default(cuid())
+  date        DateTime
+  reference   String
+  description String
+  debit       Float    @default(0)
+  credit      Float    @default(0)
+  currency    String   @default("EUR")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  reconciliations ReconciliationResult[] @relation("LedgerReconciliation")
+
+  @@map("company_ledger")
+}
+
+model BankStatement {
+  id          String   @id @default(cuid())
+  bankId      String
+  operationDate DateTime
+  description String
+  amount      Float
+  currency    String   @default("EUR")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations  
+  reconciliations ReconciliationResult[] @relation("BankReconciliation")
+
+  @@map("bank_statement")
+}
+
+model ReconciliationResult {
+  id            String                @id @default(cuid())
+  ledgerId      String?
+  bankId        String?
+  matchType     ReconciliationMatch
+  status        ReconciliationStatus
+  variance      Float                 @default(0)
+  confidence    Float                 @default(0)
+  notes         String?
+  processedAt   DateTime              @default(now())
+  
+  // Relations
+  ledgerEntry   CompanyLedger?        @relation("LedgerReconciliation", fields: [ledgerId], references: [id])
+  bankEntry     BankStatement?        @relation("BankReconciliation", fields: [bankId], references: [id])
+
+  @@map("reconciliation_result")
+}
+
+model ReconciliationSession {
+  id                    String   @id @default(cuid())
+  sessionName           String
+  totalLedgerEntries    Int      @default(0)
+  totalBankEntries      Int      @default(0)
+  matchedEntries        Int      @default(0)
+  unmatchedLedger       Int      @default(0)
+  unmatchedBank         Int      @default(0)
+  partialMatches        Int      @default(0)
+  matchingPercentage    Float    @default(0)
+  totalVariance         Float    @default(0)
+  processedAt           DateTime @default(now())
+  createdAt             DateTime @default(now())
+
+  @@map("reconciliation_session")
+}
+
+enum ReconciliationMatch {
+  EXACT_ID_MATCH
+  EXACT_AMOUNT_MATCH
+  FUZZY_MATCH
+  NO_MATCH
+}
+
+enum ReconciliationStatus {
+  MATCHED
+  UNMATCHED_LEDGER
+  UNMATCHED_BANK
+  PARTIAL_MATCH
+  VARIANCE_DETECTED
+}
