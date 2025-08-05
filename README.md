@@ -63,3 +63,13 @@ yarn dev
 ```
 
 Ouvrez votre navigateur et allez à l'adresse [http://localhost:3000](http://localhost:3000) pour voir l'application.
+
+
+### Screenshots
+
+### Landing Page
+![Landing Page](public/1%20rec%20b.png)
+
+### Reconciliation Interface
+![Reconciliation Interface](public/2%20rec%20b.png)
+
